@@ -1,0 +1,80 @@
+{
+  "title": "Weighted Average",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Create weighted average",
+        "description": "Create a sensor that averages several entities, giving each one its own weight.",
+        "data": {
+          "name": "Name",
+          "sources": "Sources",
+          "round_digits": "Decimal places",
+          "empty_value": "Value when nothing counts",
+          "unit_of_measurement": "Unit of measurement"
+        },
+        "data_description": {
+          "round_digits": "Number of decimal places in the result.",
+          "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unavailable instead.",
+          "unit_of_measurement": "Leave empty to use the unit of the first source that has one."
+        }
+      }
+    },
+    "error": {
+      "no_sources": "Add at least one source.",
+      "missing_entity": "Every source needs an entity.",
+      "self_reference": "A weighted average can't use itself as a source."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "sources": "Sources",
+          "round_digits": "Decimal places",
+          "empty_value": "Value when nothing counts",
+          "unit_of_measurement": "Unit of measurement"
+        },
+        "data_description": {
+          "round_digits": "Number of decimal places in the result.",
+          "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unavailable instead.",
+          "unit_of_measurement": "Leave empty to use the unit of the first source that has one."
+        }
+      }
+    },
+    "error": {
+      "no_sources": "Add at least one source.",
+      "missing_entity": "Every source needs an entity.",
+      "self_reference": "A weighted average can't use itself as a source."
+    }
+  },
+  "selector": {
+    "sources": {
+      "fields": {
+        "entity": {
+          "name": "Entity",
+          "description": "The entity to average."
+        },
+        "attribute": {
+          "name": "Attribute",
+          "description": "Read this attribute instead of the state, for example current_temperature on a thermostat."
+        },
+        "weight_entity": {
+          "name": "Weight entity",
+          "description": "Take the weight from this entity, so automations can change it. Overrides the fixed weight."
+        },
+        "weight": {
+          "name": "Fixed weight",
+          "description": "Used when there is no weight entity. Defaults to 1."
+        },
+        "enabled_entity": {
+          "name": "Include only when on",
+          "description": "Leave the source out while this entity is off or unavailable."
+        },
+        "enabled_invert": {
+          "name": "Invert: include only when off",
+          "description": "For example, for a window sensor that is on while the window is open."
+        }
+      }
+    }
+  }
+}

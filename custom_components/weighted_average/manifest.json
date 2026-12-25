@@ -1,0 +1,11 @@
+{
+  "domain": "weighted_average",
+  "name": "Weighted Average",
+  "codeowners": ["@oli-sanders"],
+  "config_flow": true,
+  "documentation": "https://github.com/oli-sanders/ha-weighted-average",
+  "integration_type": "helper",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/oli-sanders/ha-weighted-average/issues",
+  "version": "1.0.0"
+}
