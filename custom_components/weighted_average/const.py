@@ -17,13 +17,31 @@ CONF_EMPTY_VALUE = "empty_value"
 # Fields of one source
 CONF_ENTITY = "entity"
 CONF_ATTRIBUTE = "attribute"
+CONF_FALLBACK_ENTITY = "fallback_entity"
+CONF_TARGET_ENTITY = "target_entity"
+CONF_TARGET_ATTRIBUTE = "target_attribute"
 CONF_WEIGHT = "weight"
 CONF_WEIGHT_ENTITY = "weight_entity"
 CONF_ENABLED_ENTITY = "enabled_entity"
 CONF_ENABLED_INVERT = "enabled_invert"
 
 # Source fields that hold an entity ID
-ENTITY_FIELDS = (CONF_ENTITY, CONF_WEIGHT_ENTITY, CONF_ENABLED_ENTITY)
+ENTITY_FIELDS = (
+    CONF_ENTITY,
+    CONF_FALLBACK_ENTITY,
+    CONF_TARGET_ENTITY,
+    CONF_WEIGHT_ENTITY,
+    CONF_ENABLED_ENTITY,
+)
+
+# Entities whose state is a mode, so their temperatures are in attributes
+THERMOSTAT_DOMAINS = ("climate", "water_heater")
+THERMOSTAT_TEMPERATURES = (
+    "current_temperature",
+    "temperature",
+    "target_temp_high",
+    "target_temp_low",
+)
 
 DEFAULT_WEIGHT = 1.0
 DEFAULT_ROUND_DIGITS = 2

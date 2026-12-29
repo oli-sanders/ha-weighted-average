@@ -20,7 +20,10 @@ Requires Home Assistant 2026.10 or later.
 | Field | What it does |
 |---|---|
 | Entity | The entity to average. |
-| Attribute | Reads this attribute instead of the state, such as `current_temperature` on a thermostat. |
+| Attribute | Reads this attribute instead of the state. Thermostats use `current_temperature` if it is left empty. |
+| Fallback entity | Used while the entity has no usable value. |
+| Target entity | Works out **target minus actual** and uses that instead, so a positive value means below target. |
+| Target attribute | Reads this attribute of the target. Thermostats use `temperature` if it is left empty. |
 | Weight entity | Takes the weight from an entity, so automations can change it. Overrides the fixed weight. |
 | Fixed weight | Used when there is no weight entity. Defaults to 1. |
 | Include only when on | Leaves the source out while this entity is off **or unavailable**. |
@@ -31,12 +34,12 @@ Requires Home Assistant 2026.10 or later.
 | Field | What it does |
 |---|---|
 | Decimal places | Rounding of the result. |
-| Value when nothing counts | Used when every source is excluded, unavailable or has zero weight. Left empty, the sensor becomes unavailable. |
+| Value when nothing counts | Used when every source is excluded, unavailable or has zero weight. Left empty, the sensor becomes `unknown`, and its attributes still show why each source was left out. |
 | Unit of measurement | Left empty, the unit of the first source that has one. Other units of the same kind are converted, and incompatible ones are excluded. |
 
 ## Error scores
 
-Each source should be an error, such as target minus actual, where 0 is perfect. Every score you select gets its own sensor.
+Give each source a target entity to have its error worked out, or use entities that are already errors, where 0 is perfect. Every score you select gets its own sensor.
 
 | Score | Formula | Use |
 |---|---|---|
@@ -55,9 +58,9 @@ The sign is lost, so use a weighted average, not a score, to decide which way to
 
 - `total_weight`, `sources_counted`, `sources_total`
 - `weighted_sum` (weighted average), `method` and `direction` (error scores)
-- `sources`: value, weight, percentage share of the result, and exclusion reason for each source (not recorded in history)
+- `sources`: value, weight, percentage share of the result, and exclusion reason for each source (not recorded in history). Sources with a target also show `actual` and `target`, and sources with a fallback show `read_from`
 
-Exclusion reasons: `disabled`, `include_entity_unavailable`, `unavailable`, `not_numeric`, `unit_mismatch`, `weight_unavailable`, `negative_weight`.
+Exclusion reasons: `disabled`, `include_entity_unavailable`, `unavailable`, `not_numeric`, `unit_mismatch`, `target_unavailable`, `target_not_numeric`, `target_unit_mismatch`, `weight_unavailable`, `negative_weight`.
 
 ## Tests
 

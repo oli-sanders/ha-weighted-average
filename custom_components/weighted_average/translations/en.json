@@ -22,7 +22,7 @@
         },
         "data_description": {
           "round_digits": "Number of decimal places in the result.",
-          "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unavailable instead.",
+          "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unknown instead.",
           "unit_of_measurement": "Leave empty to use the unit of the first source that has one."
         }
       },
@@ -39,11 +39,11 @@
           "unit_of_measurement": "Unit of measurement"
         },
         "data_description": {
-          "sources": "Each source should be an error, such as target minus actual, where 0 is perfect.",
+          "sources": "Give each source a target, or use entities that are already errors, where 0 is perfect.",
           "methods": "Each one gets its own sensor.",
           "direction": "Errors in the other direction count as 0.",
           "round_digits": "Number of decimal places in the result.",
-          "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unavailable instead.",
+          "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unknown instead.",
           "unit_of_measurement": "The unit of the errors. Leave empty to use the unit of the first source that has one."
         }
       }
@@ -66,7 +66,7 @@
         },
         "data_description": {
           "round_digits": "Number of decimal places in the result.",
-          "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unavailable instead.",
+          "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unknown instead.",
           "unit_of_measurement": "Leave empty to use the unit of the first source that has one."
         }
       },
@@ -80,11 +80,11 @@
           "unit_of_measurement": "Unit of measurement"
         },
         "data_description": {
-          "sources": "Each source should be an error, such as target minus actual, where 0 is perfect.",
+          "sources": "Give each source a target, or use entities that are already errors, where 0 is perfect.",
           "methods": "Each one gets its own sensor.",
           "direction": "Errors in the other direction count as 0.",
           "round_digits": "Number of decimal places in the result.",
-          "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unavailable instead.",
+          "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unknown instead.",
           "unit_of_measurement": "The unit of the errors. Leave empty to use the unit of the first source that has one."
         }
       }
@@ -101,11 +101,23 @@
       "fields": {
         "entity": {
           "name": "Entity",
-          "description": "The entity to average."
+          "description": "The entity to use. With a target, this is the actual value."
         },
         "attribute": {
           "name": "Attribute",
-          "description": "Read this attribute instead of the state, for example current_temperature on a thermostat."
+          "description": "Read this attribute instead of the state. Thermostats use current_temperature if this is left empty."
+        },
+        "fallback_entity": {
+          "name": "Fallback entity",
+          "description": "Used while the entity above has no usable value."
+        },
+        "target_entity": {
+          "name": "Target entity",
+          "description": "Works out target minus actual, so a positive result means below target. Can be a thermostat."
+        },
+        "target_attribute": {
+          "name": "Target attribute",
+          "description": "Read this attribute instead of the state. Thermostats use temperature if this is left empty."
         },
         "weight_entity": {
           "name": "Weight entity",

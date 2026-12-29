@@ -86,8 +86,8 @@ async def test_differences_convert_without_an_offset(hass):
 
 async def test_nothing_counts(hass):
     await make(hass, ["rms", "sum_squared"], zones=[(2, 0)])
-    assert value(hass, "rms").state == "unavailable"
-    assert value(hass, "sum_squared").state == "unavailable"
+    assert value(hass, "rms").state == "unknown"
+    assert value(hass, "sum_squared").state == "unknown"
 
 
 async def test_nothing_counts_value(hass):

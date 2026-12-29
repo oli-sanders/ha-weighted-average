@@ -23,10 +23,13 @@ from .const import (
     CONF_ENABLED_ENTITY,
     CONF_ENABLED_INVERT,
     CONF_ENTITY,
+    CONF_FALLBACK_ENTITY,
     CONF_KIND,
     CONF_METHODS,
     CONF_ROUND_DIGITS,
     CONF_SOURCES,
+    CONF_TARGET_ATTRIBUTE,
+    CONF_TARGET_ENTITY,
     CONF_WEIGHT,
     CONF_WEIGHT_ENTITY,
     DEFAULT_ROUND_DIGITS,
@@ -59,6 +62,9 @@ _SOURCES_SELECTOR = selector.ObjectSelector(
             # Any domain, because a value can be read from an attribute
             CONF_ENTITY: {"required": True, "selector": selector.EntitySelector()},
             CONF_ATTRIBUTE: {"selector": selector.TextSelector()},
+            CONF_FALLBACK_ENTITY: {"selector": selector.EntitySelector()},
+            CONF_TARGET_ENTITY: {"selector": selector.EntitySelector()},
+            CONF_TARGET_ATTRIBUTE: {"selector": selector.TextSelector()},
             CONF_WEIGHT_ENTITY: {
                 "selector": selector.EntitySelector(
                     selector.EntitySelectorConfig(domain=_NUMERIC_DOMAINS)

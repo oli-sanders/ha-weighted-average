@@ -112,10 +112,12 @@ async def test_weight_problems(hass):
     assert hass.states.get(SENSOR).state == "15.0"
 
 
-async def test_nothing_counts_is_unavailable_by_default(hass):
+async def test_nothing_counts_is_unknown_and_says_why(hass):
     await put(hass, "sensor.a", 10)
     await make(hass, [{"entity": "sensor.a", "weight": 0}])
-    assert hass.states.get(SENSOR).state == "unavailable"
+    state = hass.states.get(SENSOR)
+    assert state.state == "unknown"
+    assert state.attributes["sources"][0]["weight"] == 0
 
 
 async def test_inverted_include(hass):
@@ -168,7 +170,7 @@ async def test_attribute_source(hass):
 
 async def test_source_appearing_after_startup(hass):
     await make(hass, [{"entity": "sensor.late"}])
-    assert hass.states.get(SENSOR).state == "unavailable"
+    assert hass.states.get(SENSOR).state == "unknown"
     await put(hass, "sensor.late", 7, TEMP)
     state = hass.states.get(SENSOR)
     assert state.state == "7.0"

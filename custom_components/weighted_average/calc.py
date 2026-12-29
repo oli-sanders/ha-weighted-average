@@ -16,6 +16,11 @@ class Reading:
     weight: float | None
     # Why the source is left out, or None if it can be counted
     excluded: str | None = None
+    # What the value was worked out from, for sources that have a target
+    actual: float | None = None
+    target: float | None = None
+    # The entity that was read, for sources that have a fallback
+    read_from: str | None = None
 
     @property
     def counted(self) -> bool:
