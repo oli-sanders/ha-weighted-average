@@ -3,6 +3,14 @@
   "config": {
     "step": {
       "user": {
+        "title": "Weighted average",
+        "description": "What do you want to create?",
+        "menu_options": {
+          "average": "Weighted average",
+          "error": "Error scores (RMS, sums, etc.)"
+        }
+      },
+      "average": {
         "title": "Create weighted average",
         "description": "Create a sensor that averages several entities, giving each one its own weight.",
         "data": {
@@ -17,17 +25,39 @@
           "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unavailable instead.",
           "unit_of_measurement": "Leave empty to use the unit of the first source that has one."
         }
+      },
+      "error": {
+        "title": "Create error scores",
+        "description": "Create sensors that score how far a set of entities is from perfect, giving each one its own weight.",
+        "data": {
+          "name": "Name",
+          "sources": "Sources",
+          "methods": "Scores to create",
+          "direction": "Errors to count",
+          "round_digits": "Decimal places",
+          "empty_value": "Value when nothing counts",
+          "unit_of_measurement": "Unit of measurement"
+        },
+        "data_description": {
+          "sources": "Each source should be an error, such as target minus actual, where 0 is perfect.",
+          "methods": "Each one gets its own sensor.",
+          "direction": "Errors in the other direction count as 0.",
+          "round_digits": "Number of decimal places in the result.",
+          "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unavailable instead.",
+          "unit_of_measurement": "The unit of the errors. Leave empty to use the unit of the first source that has one."
+        }
       }
     },
     "error": {
       "no_sources": "Add at least one source.",
       "missing_entity": "Every source needs an entity.",
-      "self_reference": "A weighted average can't use itself as a source."
+      "self_reference": "A weighted average can't use itself as a source.",
+      "no_methods": "Choose at least one score."
     }
   },
   "options": {
     "step": {
-      "init": {
+      "average": {
         "data": {
           "sources": "Sources",
           "round_digits": "Decimal places",
@@ -39,12 +69,31 @@
           "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unavailable instead.",
           "unit_of_measurement": "Leave empty to use the unit of the first source that has one."
         }
+      },
+      "error": {
+        "data": {
+          "sources": "Sources",
+          "methods": "Scores to create",
+          "direction": "Errors to count",
+          "round_digits": "Decimal places",
+          "empty_value": "Value when nothing counts",
+          "unit_of_measurement": "Unit of measurement"
+        },
+        "data_description": {
+          "sources": "Each source should be an error, such as target minus actual, where 0 is perfect.",
+          "methods": "Each one gets its own sensor.",
+          "direction": "Errors in the other direction count as 0.",
+          "round_digits": "Number of decimal places in the result.",
+          "empty_value": "Used when every source is excluded or has zero weight. Leave empty to make the sensor unavailable instead.",
+          "unit_of_measurement": "The unit of the errors. Leave empty to use the unit of the first source that has one."
+        }
       }
     },
     "error": {
       "no_sources": "Add at least one source.",
       "missing_entity": "Every source needs an entity.",
-      "self_reference": "A weighted average can't use itself as a source."
+      "self_reference": "A weighted average can't use itself as a source.",
+      "no_methods": "Choose at least one score."
     }
   },
   "selector": {
@@ -74,6 +123,23 @@
           "name": "Invert: include only when off",
           "description": "For example, for a window sensor that is on while the window is open."
         }
+      }
+    },
+    "methods": {
+      "options": {
+        "rms": "RMS: root mean square, big errors count for more",
+        "mean_absolute": "Mean absolute: linear average size",
+        "mean_squared": "Mean squared",
+        "sum_absolute": "Sum absolute: linear total",
+        "sum_squared": "Sum squared",
+        "max_absolute": "Largest single error"
+      }
+    },
+    "direction": {
+      "options": {
+        "both": "Both directions",
+        "positive": "Above zero only",
+        "negative": "Below zero only"
       }
     }
   }

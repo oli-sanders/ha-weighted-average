@@ -2,7 +2,15 @@
 
 DOMAIN = "weighted_average"
 
+# Which kind of helper an entry is. Entries made before 1.1.0 have none,
+# and are averages.
+CONF_KIND = "kind"
+KIND_AVERAGE = "average"
+KIND_ERROR = "error"
+
 CONF_SOURCES = "sources"
+CONF_METHODS = "methods"
+CONF_DIRECTION = "direction"
 CONF_ROUND_DIGITS = "round_digits"
 CONF_EMPTY_VALUE = "empty_value"
 
@@ -19,3 +27,19 @@ ENTITY_FIELDS = (CONF_ENTITY, CONF_WEIGHT_ENTITY, CONF_ENABLED_ENTITY)
 
 DEFAULT_WEIGHT = 1.0
 DEFAULT_ROUND_DIGITS = 2
+
+# Error score methods, in the order they are offered, with entity name suffixes
+METHODS = {
+    "rms": "RMS",
+    "mean_absolute": "mean absolute",
+    "mean_squared": "mean squared",
+    "sum_absolute": "sum absolute",
+    "sum_squared": "sum squared",
+    "max_absolute": "largest",
+}
+SQUARED_METHODS = ("mean_squared", "sum_squared")
+
+DIRECTION_BOTH = "both"
+DIRECTION_POSITIVE = "positive"
+DIRECTION_NEGATIVE = "negative"
+DIRECTIONS = [DIRECTION_BOTH, DIRECTION_POSITIVE, DIRECTION_NEGATIVE]

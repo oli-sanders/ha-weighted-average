@@ -12,22 +12,31 @@ from homeassistant.helpers.schema_config_entry_flow import (
     SchemaConfigFlowHandler,
     SchemaFlowError,
     SchemaFlowFormStep,
+    SchemaFlowMenuStep,
     SchemaOptionsFlowHandler,
 )
 
 from .const import (
     CONF_ATTRIBUTE,
+    CONF_DIRECTION,
     CONF_EMPTY_VALUE,
     CONF_ENABLED_ENTITY,
     CONF_ENABLED_INVERT,
     CONF_ENTITY,
+    CONF_KIND,
+    CONF_METHODS,
     CONF_ROUND_DIGITS,
     CONF_SOURCES,
     CONF_WEIGHT,
     CONF_WEIGHT_ENTITY,
     DEFAULT_ROUND_DIGITS,
+    DIRECTION_BOTH,
+    DIRECTIONS,
     DOMAIN,
     ENTITY_FIELDS,
+    KIND_AVERAGE,
+    KIND_ERROR,
+    METHODS,
 )
 
 _NUMERIC_DOMAINS = ["sensor", "number", "input_number", "counter"]
@@ -66,20 +75,37 @@ _SOURCES_SELECTOR = selector.ObjectSelector(
     )
 )
 
-OPTIONS_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_SOURCES): _SOURCES_SELECTOR,
-        vol.Required(CONF_ROUND_DIGITS, default=DEFAULT_ROUND_DIGITS): _number(
-            min=0, max=6
-        ),
-        vol.Optional(CONF_EMPTY_VALUE): _number(step="any"),
-        vol.Optional(CONF_UNIT_OF_MEASUREMENT): selector.TextSelector(),
-    }
-)
+_COMMON_OPTIONS = {
+    vol.Required(CONF_ROUND_DIGITS, default=DEFAULT_ROUND_DIGITS): _number(
+        min=0, max=6
+    ),
+    vol.Optional(CONF_EMPTY_VALUE): _number(step="any"),
+    vol.Optional(CONF_UNIT_OF_MEASUREMENT): selector.TextSelector(),
+}
 
-CONFIG_SCHEMA = vol.Schema(
-    {vol.Required(CONF_NAME): selector.TextSelector()}
-).extend(OPTIONS_SCHEMA.schema)
+_AVERAGE_OPTIONS = {vol.Required(CONF_SOURCES): _SOURCES_SELECTOR, **_COMMON_OPTIONS}
+
+_ERROR_OPTIONS = {
+    vol.Required(CONF_SOURCES): _SOURCES_SELECTOR,
+    vol.Required(CONF_METHODS, default=["rms"]): selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=list(METHODS),
+            multiple=True,
+            mode=selector.SelectSelectorMode.LIST,
+            translation_key=CONF_METHODS,
+        )
+    ),
+    vol.Required(CONF_DIRECTION, default=DIRECTION_BOTH): selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=DIRECTIONS,
+            mode=selector.SelectSelectorMode.LIST,
+            translation_key=CONF_DIRECTION,
+        )
+    ),
+    **_COMMON_OPTIONS,
+}
+
+_NAME = {vol.Required(CONF_NAME): selector.TextSelector()}
 
 
 async def _validate(
@@ -94,6 +120,8 @@ async def _validate(
         raise SchemaFlowError("no_sources")
     if any(CONF_ENTITY not in source for source in sources):
         raise SchemaFlowError("missing_entity")
+    if CONF_METHODS in user_input and not user_input[CONF_METHODS]:
+        raise SchemaFlowError("no_methods")
 
     parent = handler.parent_handler
     if isinstance(parent, SchemaOptionsFlowHandler):
@@ -113,11 +141,40 @@ async def _validate(
     return {**user_input, CONF_SOURCES: sources}
 
 
+async def _validate_new_average(
+    handler: SchemaCommonFlowHandler, user_input: dict[str, Any]
+) -> dict[str, Any]:
+    return {**await _validate(handler, user_input), CONF_KIND: KIND_AVERAGE}
+
+
+async def _validate_new_error(
+    handler: SchemaCommonFlowHandler, user_input: dict[str, Any]
+) -> dict[str, Any]:
+    return {**await _validate(handler, user_input), CONF_KIND: KIND_ERROR}
+
+
+async def _options_step(options: dict[str, Any]) -> str:
+    """Return the options form that suits the kind of helper."""
+    return options.get(CONF_KIND, KIND_AVERAGE)
+
+
 class WeightedAverageConfigFlow(SchemaConfigFlowHandler, domain=DOMAIN):
     """Handle a config or options flow for Weighted Average."""
 
-    config_flow = {"user": SchemaFlowFormStep(CONFIG_SCHEMA, _validate)}
-    options_flow = {"init": SchemaFlowFormStep(OPTIONS_SCHEMA, _validate)}
+    config_flow = {
+        "user": SchemaFlowMenuStep([KIND_AVERAGE, KIND_ERROR]),
+        KIND_AVERAGE: SchemaFlowFormStep(
+            vol.Schema({**_NAME, **_AVERAGE_OPTIONS}), _validate_new_average
+        ),
+        KIND_ERROR: SchemaFlowFormStep(
+            vol.Schema({**_NAME, **_ERROR_OPTIONS}), _validate_new_error
+        ),
+    }
+    options_flow = {
+        "init": SchemaFlowFormStep(next_step=_options_step),
+        KIND_AVERAGE: SchemaFlowFormStep(vol.Schema(_AVERAGE_OPTIONS), _validate),
+        KIND_ERROR: SchemaFlowFormStep(vol.Schema(_ERROR_OPTIONS), _validate),
+    }
     options_flow_reloads = True
 
     def async_config_entry_title(self, options: Mapping[str, Any]) -> str:

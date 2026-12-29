@@ -1,4 +1,4 @@
-"""Weighted average sensor."""
+"""Weighted average and error score sensors."""
 
 import math
 from typing import Any
@@ -27,23 +27,30 @@ from homeassistant.core import (
     callback,
 )
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import get_device_class, get_unit_of_measurement
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
 
-from .calc import Reading, Result, weighted_average
+from .calc import Reading, error_score, error_size, weighted_average
 from .const import (
     CONF_ATTRIBUTE,
+    CONF_DIRECTION,
     CONF_EMPTY_VALUE,
     CONF_ENABLED_ENTITY,
     CONF_ENABLED_INVERT,
     CONF_ENTITY,
+    CONF_KIND,
+    CONF_METHODS,
     CONF_ROUND_DIGITS,
     CONF_SOURCES,
     CONF_WEIGHT,
     CONF_WEIGHT_ENTITY,
     DEFAULT_WEIGHT,
     ENTITY_FIELDS,
+    KIND_ERROR,
+    METHODS,
+    SQUARED_METHODS,
 )
 
 _NO_STATE = (STATE_UNAVAILABLE, STATE_UNKNOWN)
@@ -54,8 +61,21 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the weighted average sensor."""
-    async_add_entities([WeightedAverageSensor(entry)])
+    """Set up the sensors of a config entry."""
+    if entry.options.get(CONF_KIND) != KIND_ERROR:
+        async_add_entities([WeightedAverageSensor(entry)])
+        return
+
+    sensors = [
+        ErrorScoreSensor(entry, method) for method in entry.options[CONF_METHODS]
+    ]
+    # Remove the sensors of methods that are no longer selected
+    registry = er.async_get(hass)
+    wanted = {sensor.unique_id for sensor in sensors}
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if entity.unique_id not in wanted:
+            registry.async_remove(entity.entity_id)
+    async_add_entities(sensors)
 
 
 def _to_float(value: Any) -> float | None:
@@ -67,14 +87,16 @@ def _to_float(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
-class WeightedAverageSensor(SensorEntity):
-    """The weighted average of a set of entities."""
+class WeightedSensor(SensorEntity):
+    """A value worked out from a set of weighted entities."""
 
-    _attr_icon = "mdi:scale-balance"
     _attr_should_poll = False
     _attr_state_class = SensorStateClass.MEASUREMENT
     # Live detail that would only bloat the database
     _unrecorded_attributes = frozenset({ATTR_ENTITY_ID, CONF_SOURCES})
+    # Whether values are differences, so 0 °C is 0 °F rather than 32 °F
+    _values_are_differences = False
+    _attr_device_class: SensorDeviceClass | None = None
 
     def __init__(self, entry: ConfigEntry) -> None:
         """Initialize the sensor."""
@@ -108,41 +130,50 @@ class WeightedAverageSensor(SensorEntity):
 
     @callback
     def _update(self) -> None:
-        """Recalculate the average."""
+        """Recalculate the value."""
         self._update_unit_and_device_class()
         readings = [self._read(source) for source in self._sources]
-        result = weighted_average(readings)
-
-        value = self._empty_value if result.average is None else result.average
+        result = self._calculate(readings)
+        value = self._empty_value if result is None else result
         self._attr_available = value is not None
         # Adding 0.0 turns -0.0 into 0.0
         self._attr_native_value = (
             None if value is None else round(value, self._round_digits) + 0.0
         )
-        self._attr_extra_state_attributes = self._attributes(readings, result)
-
-    def _attributes(self, readings: list[Reading], result: Result) -> dict[str, Any]:
-        """Return the working behind the average."""
-        total = result.total_weight
-        return {
-            "weighted_sum": round(result.weighted_sum, 4) + 0.0,
-            "total_weight": round(total, 4),
+        self._attr_extra_state_attributes = {
+            **self._totals(readings),
             "sources_counted": sum(r.counted and r.weight > 0 for r in readings),
             "sources_total": len(readings),
             ATTR_ENTITY_ID: [r.entity_id for r in readings],
-            CONF_SOURCES: [
-                {
-                    "entity_id": r.entity_id,
-                    "value": r.value,
-                    "weight": r.weight,
-                    "share": (
-                        round(100 * r.weight / total, 1) if r.counted and total else 0.0
-                    ),
-                    "excluded": r.excluded,
-                }
-                for r in readings
-            ],
+            CONF_SOURCES: self._describe(readings),
         }
+
+    def _calculate(self, readings: list[Reading]) -> float | None:
+        """Return the value, or None if nothing counts."""
+        raise NotImplementedError
+
+    def _totals(self, readings: list[Reading]) -> dict[str, Any]:
+        """Return the attributes particular to this kind of sensor."""
+        raise NotImplementedError
+
+    def _portion(self, reading: Reading) -> float:
+        """Return how much a counted source adds, for its share of the total."""
+        raise NotImplementedError
+
+    def _describe(self, readings: list[Reading]) -> list[dict[str, Any]]:
+        """Return the working for each source."""
+        portions = [self._portion(r) if r.counted else 0.0 for r in readings]
+        total = sum(portions)
+        return [
+            {
+                "entity_id": r.entity_id,
+                "value": r.value,
+                "weight": r.weight,
+                "share": round(100 * portion / total, 1) if total else 0.0,
+                "excluded": r.excluded,
+            }
+            for r, portion in zip(readings, portions, strict=True)
+        ]
 
     def _read(self, source: dict[str, Any]) -> Reading:
         """Read one source."""
@@ -190,7 +221,12 @@ class WeightedAverageSensor(SensorEntity):
         target = self._attr_native_unit_of_measurement
         if unit is None or target is None or unit == target:
             return value, None
-        for converter in UNIT_CONVERTERS.values():
+        for device_class, converter in UNIT_CONVERTERS.items():
+            if (
+                self._values_are_differences
+                and device_class == SensorDeviceClass.TEMPERATURE
+            ):
+                continue
             if unit in converter.VALID_UNITS and target in converter.VALID_UNITS:
                 return converter.convert(value, unit, target), None
         return value, "unit_mismatch"
@@ -230,6 +266,11 @@ class WeightedAverageSensor(SensorEntity):
             device_class = SensorDeviceClass(device_classes.pop())
         except ValueError:
             return None
+        if (
+            self._values_are_differences
+            and device_class is SensorDeviceClass.TEMPERATURE
+        ):
+            device_class = SensorDeviceClass.TEMPERATURE_DELTA
         # Energy, for example, cannot be a measurement
         if SensorStateClass.MEASUREMENT not in DEVICE_CLASS_STATE_CLASSES.get(
             device_class, set()
@@ -240,3 +281,72 @@ class WeightedAverageSensor(SensorEntity):
         if converter and unit not in converter.VALID_UNITS:
             return None
         return device_class
+
+
+class WeightedAverageSensor(WeightedSensor):
+    """The weighted average of a set of entities."""
+
+    _attr_icon = "mdi:scale-balance"
+
+    def _calculate(self, readings: list[Reading]) -> float | None:
+        """Return the weighted average."""
+        return weighted_average(readings).average
+
+    def _totals(self, readings: list[Reading]) -> dict[str, Any]:
+        """Return the two sums the average is made from."""
+        result = weighted_average(readings)
+        return {
+            "weighted_sum": round(result.weighted_sum, 4) + 0.0,
+            "total_weight": round(result.total_weight, 4),
+        }
+
+    def _portion(self, reading: Reading) -> float:
+        """Return the weight of a source."""
+        return reading.weight
+
+
+class ErrorScoreSensor(WeightedSensor):
+    """A score for a set of errors, by one method."""
+
+    _attr_icon = "mdi:target"
+    _values_are_differences = True
+
+    def __init__(self, entry: ConfigEntry, method: str) -> None:
+        """Initialize the sensor."""
+        super().__init__(entry)
+        self._method = method
+        self._direction: str = entry.options[CONF_DIRECTION]
+        self._attr_unique_id = f"{entry.entry_id}_{method}"
+        self._attr_name = f"{entry.title} {METHODS[method]}"
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        """Return the unit, squared if the score is."""
+        unit = self._attr_native_unit_of_measurement
+        return f"{unit}²" if unit and self._method in SQUARED_METHODS else unit
+
+    @property
+    def device_class(self) -> SensorDeviceClass | None:
+        """Return the device class, which no squared unit has."""
+        return None if self._method in SQUARED_METHODS else self._attr_device_class
+
+    def _calculate(self, readings: list[Reading]) -> float | None:
+        """Return the score."""
+        return error_score(readings, self._method, self._direction)
+
+    def _totals(self, readings: list[Reading]) -> dict[str, Any]:
+        """Return the settings and total weight behind the score."""
+        return {
+            "method": self._method,
+            "direction": self._direction,
+            "total_weight": round(weighted_average(readings).total_weight, 4),
+        }
+
+    def _portion(self, reading: Reading) -> float:
+        """Return what a source adds to the score."""
+        size = error_size(reading.value, self._direction)
+        if self._method in ("mean_absolute", "sum_absolute"):
+            return size * reading.weight
+        if self._method == "max_absolute":
+            return size if reading.weight > 0 else 0.0
+        return size * size * reading.weight
