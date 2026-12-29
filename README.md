@@ -44,3 +44,7 @@ Exclusion reasons: `disabled`, `include_entity_unavailable`, `unavailable`, `not
 
     pip install pytest-homeassistant-custom-component
     pytest
+
+## Licence
+
+[MIT](LICENSE)
